@@ -1,0 +1,4 @@
+rank,model,accuracy,precision_macro,recall_macro,f1_macro,roc_auc_ovr,cv_score_train
+1,K-Nearest Neighbors,1.0,1.0,1.0,1.0,1.0,0.9587
+2,Random Forest,1.0,1.0,1.0,1.0,1.0,0.9789
+3,Logistic Regression,0.9722,0.9778,0.9667,0.971,1.0,0.9796

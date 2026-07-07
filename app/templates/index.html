@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DecodeLabs — AI Classification Engine</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #eef3f8; margin: 0; padding: 40px; }
+  .card { max-width: 640px; margin: auto; background: white; border-radius: 12px;
+          padding: 32px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+  h1 { color: #1f3a5f; font-size: 22px; }
+  .badge { display:inline-block; background:#1f3a5f; color:white; padding:3px 10px;
+           border-radius: 20px; font-size:12px; margin-bottom: 14px;}
+  label { display:block; margin-top: 16px; font-weight:600; color:#333; }
+  input[type=text] { width:100%; padding:10px; margin-top:6px; border:1px solid #ccc; border-radius:6px; }
+  button { margin-top: 20px; background:#1f3a5f; color:white; border:none; padding:12px 20px;
+           border-radius:8px; cursor:pointer; font-size:15px; }
+  button:hover { background:#16283f; }
+  #result { margin-top: 24px; padding: 16px; background:#f7f9fc; border-radius:8px; display:none;
+             white-space: pre-wrap; font-family: monospace; font-size: 13px; }
+  .meta { font-size: 13px; color:#666; margin-top: 20px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">Model: {{ metadata.best_model }}</span>
+    <h1>AI Classification Engine</h1>
+    <p>Dataset: <b>{{ metadata.dataset }}</b> &middot; Test F1 (macro): <b>{{ metadata.test_f1_macro }}</b>
+       &middot; Test Accuracy: <b>{{ metadata.test_accuracy }}</b></p>
+
+    <label>Feature values (comma-separated, in order):</label>
+    <input type="text" id="features" placeholder="{{ metadata.feature_names | join(', ') }}">
+    <button onclick="doPredict()">Predict</button>
+
+    <div id="result"></div>
+
+    <div class="meta">
+      Expected features ({{ metadata.feature_names | length }}): {{ metadata.feature_names | join(', ') }}<br>
+      Classes: {{ metadata.classes | join(', ') }}
+    </div>
+  </div>
+
+<script>
+async function doPredict() {
+  const raw = document.getElementById('features').value;
+  const features = raw.split(',').map(s => parseFloat(s.trim())).filter(v => !isNaN(v));
+  const resultBox = document.getElementById('result');
+  resultBox.style.display = 'block';
+  resultBox.textContent = 'Predicting...';
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({features})
+    });
+    const data = await res.json();
+    resultBox.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    resultBox.textContent = 'Error: ' + e;
+  }
+}
+</script>
+</body>
+</html>
