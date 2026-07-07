@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Movie & Series Recommender</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #101418; color: #e8e8e8; margin:0; padding: 30px; }
+  h1 { color: #ff5c5c; }
+  .section { max-width: 900px; margin: 0 auto 40px auto; background:#1a1f26; padding:24px; border-radius: 12px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top: 12px; }
+  input[type=text] { flex:1; padding:10px; border-radius:6px; border:1px solid #333; background:#0d1013; color:white; }
+  button { background:#ff5c5c; color:white; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; }
+  button:hover { background:#e64545; }
+  .card { background:#22282f; padding:14px; border-radius:8px; margin-top:10px; }
+  .card .title { font-weight:600; color:#fff; }
+  .card .meta { font-size: 12px; color:#9aa4af; margin-top:4px; }
+  .genre-tag { display:inline-block; background:#2b323b; padding:5px 10px; border-radius:16px;
+               margin:3px; cursor:pointer; font-size:13px; }
+  .genre-tag.selected { background:#ff5c5c; }
+  #results, #results2, #results3 { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<h1>🎬 Movie & Series Recommender</h1>
+<p style="max-width:900px;margin:0 auto 30px auto;color:#9aa4af;">
+  A hybrid movie & web series recommender - part content-based (genres, cast, plot),
+  part collaborative (what similar viewers rated highly).
+</p>
+
+<div class="section">
+  <h2>Trending right now</h2>
+  <div class="row">
+    {% for m in trending %}
+    <div class="card" style="width:260px;">
+      <div class="title">{{ m.title }}</div>
+      <div class="meta">{{ m.genres }} &middot; {{ m.release_year }} &middot; ⭐ {{ m.vote_average }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="section">
+  <h2>Find something similar to a title you liked</h2>
+  <div class="row">
+    <input type="text" id="titleInput" placeholder="e.g. Wild Fracture">
+    <button onclick="findSimilar()">Find similar</button>
+  </div>
+  <div id="results"></div>
+</div>
+
+<div class="section">
+  <h2>Recommendations for an existing user</h2>
+  <div class="row">
+    <input type="text" id="userIdInput" placeholder="user id, e.g. 12">
+    <button onclick="findForUser()">Get recommendations</button>
+  </div>
+  <div id="results2"></div>
+</div>
+
+<div class="section">
+  <h2>New here? Pick a few genres you like</h2>
+  <div id="genrePicker">
+    {% for g in genres %}
+      <span class="genre-tag" onclick="toggleGenre(this, '{{ g }}')">{{ g }}</span>
+    {% endfor %}
+  </div>
+  <div class="row"><button onclick="findForNewUser()">Get recommendations</button></div>
+  <div id="results3"></div>
+</div>
+
+<script>
+let selectedGenres = [];
+
+function toggleGenre(el, genre) {
+  el.classList.toggle('selected');
+  if (selectedGenres.includes(genre)) {
+    selectedGenres = selectedGenres.filter(g => g !== genre);
+  } else {
+    selectedGenres.push(genre);
+  }
+}
+
+function renderCards(container, items, scoreKey) {
+  if (!items.length) {
+    container.innerHTML = '<p style="color:#9aa4af;">Nothing came back - try a different title/id.</p>';
+    return;
+  }
+  container.innerHTML = items.map(m => `
+    <div class="card">
+      <div class="title">${m.title}</div>
+      <div class="meta">${m.genres || ''} ${m[scoreKey] !== undefined ? ' &middot; score: ' + m[scoreKey] : ''}</div>
+    </div>
+  `).join('');
+}
+
+async function findSimilar() {
+  const title = document.getElementById('titleInput').value;
+  const res = await fetch(`/similar?title=${encodeURIComponent(title)}`);
+  const data = await res.json();
+  renderCards(document.getElementById('results'), data, 'similarity_score');
+}
+
+async function findForUser() {
+  const uid = document.getElementById('userIdInput').value;
+  const res = await fetch(`/for_user?user_id=${encodeURIComponent(uid)}`);
+  const data = await res.json();
+  if (data.error) {
+    document.getElementById('results2').innerHTML = `<p style="color:#e88;">${data.error}</p>`;
+    return;
+  }
+  renderCards(document.getElementById('results2'), data, 'hybrid_score');
+}
+
+async function findForNewUser() {
+  if (!selectedGenres.length) { alert('pick at least one genre first'); return; }
+  const params = selectedGenres.map(g => `genre=${encodeURIComponent(g)}`).join('&');
+  const res = await fetch(`/for_new_user?${params}`);
+  const data = await res.json();
+  renderCards(document.getElementById('results3'), data, 'similarity_score');
+}
+</script>
+
+</body>
+</html>
